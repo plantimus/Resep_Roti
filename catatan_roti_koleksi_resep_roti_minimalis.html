@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catatan Roti — Koleksi Resep Roti Rumahan</title>
+
+    <!-- Google Fonts: Lora (Serif) & Plus Jakarta Sans (Sans-serif) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Konfigurasi Palet Warna Bakery & Tipografi -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        flour: '#FAF7F2',       // Latar krem tepung hangat
+                        crumb: '#FFFFFF',       // Kartu putih bersih
+                        oat: '#F3EDE4',         // Permukaan sekunder lembut
+                        espresso: '#2C241E',    // Teks utama cokelat espresso
+                        warmGray: '#6E6157',    // Teks sekunder
+                        crust: '#A45C36',       // Aksen cokelat kerak roti / terracotta
+                        crustHover: '#8A4B2B',  // Aksen hover
+                        borderSoft: '#E8DFD3'   // Garis batas halus
+                    },
+                    fontFamily: {
+                        serif: ['Lora', 'Georgia', 'serif'],
+                        sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #FAF7F2;
+            color: #2C241E;
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* Coret halus saat bahan dicentang */
+        .ingredient-checkbox:checked + span {
+            text-decoration: line-through;
+            color: #9E9288;
+        }
+
+        /* Animasi transisi tampilan yang tenang */
+        .fade-in {
+            animation: fadeIn 0.22s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Scrollbar halus */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FAF7F2;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D8CFC2;
+            border-radius: 3px;
+        }
+
+        /* Mode Cetak Bersih (Print Stylesheet) */
+        @media print {
+            body {
+                background-color: #FFFFFF !important;
+                color: #000000 !important;
+            }
+            header,
+            footer,
+            .no-print,
+            #recipeModal,
+            #toast {
+                display: none !important;
+            }
+            main {
+                max-width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            #recipeDetailView {
+                max-width: 100% !important;
+                display: block !important;
+            }
+            .print-break-avoid {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            .bg-crumb, .bg-oat, .bg-flour {
+                background-color: #FFFFFF !important;
+            }
+            .border-borderSoft {
+                border-color: #CCCCCC !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-crust/15 selection:text-espresso">
+
+    <!-- ==================== HEADER MINIMALIS ==================== -->
+    <header class="w-full border-b border-borderSoft bg-flour/95 backdrop-blur-sm sticky top-0 z-20 no-print">
+        <div class="max-w-5xl mx-auto px-5 sm:px-8 py-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <!-- Judul & Subjudul -->
+                <div class="cursor-pointer group" onclick="navigateToList()">
+                    <h1 class="font-serif text-2xl sm:text-3xl font-medium tracking-tight text-espresso group-hover:text-crust transition-colors">
+                        Catatan Roti
+                    </h1>
+                    <p class="text-sm text-warmGray mt-1">
+                        Koleksi Resep Roti Rumahan
+                    </p>
+                </div>
+
+                <!-- Tombol Tambah Resep -->
+                <div class="flex items-center gap-3">
+                    <button
+                        id="btnOpenModal"
+                        type="button"
+                        class="text-sm font-medium text-crust hover:text-crustHover border border-crust/30 hover:border-crust bg-crumb px-3.5 py-1.5 rounded-lg transition-colors"
+                    >
+                        + Tambah Resep
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bar Filter Kategori & Pencarian (Tampil di halaman daftar) -->
+            <div id="filterBar" class="mt-6 pt-5 border-t border-borderSoft/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <!-- Filter Kategori -->
+                <nav id="categoryNav" class="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0" aria-label="Kategori Resep">
+                    <!-- Dirender oleh JavaScript -->
+                </nav>
+
+                <!-- Pencarian Cepat -->
+                <div class="relative w-full md:w-64">
+                    <svg class="w-4 h-4 text-warmGray absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+                    </svg>
+                    <input
+                        type="text"
+                        id="searchInput"
+                        placeholder="Cari nama roti atau bahan..."
+                        class="w-full pl-9 pr-3 py-1.5 text-sm bg-crumb border border-borderSoft rounded-lg text-espresso placeholder:text-warmGray/70 focus:outline-none focus:border-crust transition-colors"
+                    >
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== KONTEN UTAMA ==================== -->
+    <main class="flex-grow w-full max-w-5xl mx-auto px-5 sm:px-8 py-10 sm:py-12">
+
+        <!-- TAMPILAN 1: GRID DAFTAR RESEP (2 kolom desktop, 1 kolom mobile) -->
+        <section id="recipeListView" class="fade-in">
+            <div id="recipeGrid" class="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+                <!-- Kartu resep dirender oleh JavaScript -->
+            </div>
+
+            <!-- State Kosong -->
+            <div id="emptyState" class="hidden text-center py-20">
+                <p class="font-serif text-lg text-espresso">Tidak ada resep yang ditemukan.</p>
+                <p class="text-sm text-warmGray mt-1">Coba kata kunci lain atau tampilkan semua kategori.</p>
+                <button onclick="resetFilters()" class="mt-4 text-sm font-medium text-crust hover:underline">
+                    Reset pencarian
+                </button>
+            </div>
+        </section>
+
+        <!-- TAMPILAN 2: HALAMAN DETAIL RESEP -->
+        <article id="recipeDetailView" class="hidden max-w-3xl mx-auto fade-in">
+            <!-- Bar Navigasi Atas Detail -->
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-8 no-print">
+                <button
+                    type="button"
+                    onclick="navigateToList()"
+                    class="inline-flex items-center gap-2 text-sm text-warmGray hover:text-espresso transition-colors group"
+                >
+                    <span class="transition-transform group-hover:-translate-x-0.5">&larr;</span>
+                    <span>Semua Resep</span>
+                </button>
+
+                <button
+                    type="button"
+                    onclick="window.print()"
+                    class="inline-flex items-center gap-2 text-xs font-medium text-warmGray hover:text-espresso border border-borderSoft hover:border-espresso/40 bg-crumb px-3.5 py-1.5 rounded-lg transition-colors"
+                >
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/>
+                    </svg>
+                    <span>Cetak Resep</span>
+                </button>
+            </div>
+
+            <!-- Kontainer Konten Detail -->
+            <div id="recipeDetailContent">
+                <!-- Dirender oleh JavaScript -->
+            </div>
+        </article>
+
+    </main>
+
+    <!-- ==================== FOOTER RINGKAS ==================== -->
+    <footer class="w-full border-t border-borderSoft mt-auto no-print">
+        <div class="max-w-5xl mx-auto px-5 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-warmGray">
+            <p>&copy; <span id="currentYear"></span> Catatan Roti. Koleksi resep pribadi untuk dapur rumahan.</p>
+            <p>Didesain minimalis &amp; siap GitHub Pages</p>
+        </div>
+    </footer>
+
+    <!-- ==================== MODAL TAMBAH RESEP & SALIN JSON ==================== -->
+    <div id="recipeModal" class="hidden fixed inset-0 z-50 bg-espresso/40 backdrop-blur-[2px] flex items-center justify-center p-4 no-print">
+        <div class="bg-crumb border border-borderSoft rounded-xl w-full max-w-xl max-h-[90vh] flex flex-col shadow-sm overflow-hidden fade-in">
+            <!-- Header Modal -->
+            <div class="px-6 py-4 border-b border-borderSoft flex items-center justify-between">
+                <h2 class="font-serif text-lg font-medium text-espresso">Tambah Resep Baru</h2>
+                <button id="btnCloseModal" type="button" class="text-warmGray hover:text-espresso p-1" aria-label="Tutup modal">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Form Tambah Resep -->
+            <form id="addRecipeForm" class="p-6 overflow-y-auto space-y-4 text-sm">
+                <p class="text-xs text-warmGray bg-flour border border-borderSoft rounded-lg p-3 leading-relaxed">
+                    Resep baru akan tersimpan di browser ini (<code class="text-espresso">localStorage</code>). Klik <strong>Salin JSON Resep</strong> di bawah untuk menyalin seluruh daftar resep ke variabel <code class="text-espresso">DEFAULT_RECIPES</code> di repositori GitHub Pages Anda.
+                </p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-warmGray mb-1">Judul Resep *</label>
+                        <input type="text" name="title" required placeholder="Misal: Brioche Klasik" class="w-full px-3 py-2 bg-flour border border-borderSoft rounded-lg focus:outline-none focus:border-crust">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-warmGray mb-1">Subjudul / Tag *</label>
+                        <input type="text" name="subtitle" required placeholder="Misal: Enriched Soft Bread" class="w-full px-3 py-2 bg-flour border border-borderSoft rounded-lg focus:outline-none focus:border-crust">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-warmGray mb-1">Kategori *</label>
+                        <select name="category" required class="w-full px-3 py-2 bg-flour border border-borderSoft rounded-lg focus:outline-none focus:border-crust">
+                            <option value="Roti Manis">Roti Manis</option>
+                            <option value="Roti Gurih">Roti Gurih</option>
+                            <option value="Artisan">Artisan</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-warmGray mb-1">Hasil Jadi *</label>
+                        <input type="text" name="yield" required placeholder="Misal: 6–8 buah" class="w-full px-3 py-2 bg-flour border border-borderSoft rounded-lg focus:outline-none focus:border-crust">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-warmGray mb-1">Bahan-bahan (satu per baris; awali dengan # untuk nama grup) *</label>
+                    <textarea name="ingredients" rows="5" required placeholder="# Adonan Roti&#10;300 gr tepung terigu protein tinggi&#10;180 ml susu cair&#10;# Isian&#10;50 gr keju parut" class="w-full px-3 py-2 bg-flour border border-borderSoft rounded-lg focus:outline-none focus:border-crust font-sans"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-warmGray mb-1">Langkah Pembuatan (satu langkah per baris) *</label>
+                    <textarea name="steps" rows="4" required placeholder="Campurkan bahan kering dan cair hingga menyatu.&#10;Uleni hingga kalis elastis." class="w-full px-3 py-2 bg-flour border border-borderSoft rounded-lg focus:outline-none focus:border-crust font-sans"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-warmGray mb-1">Pemanggangan: Oven Tangkring (150°C)</label>
+                        <textarea name="ovenOtang" rows="2" placeholder="Opsional: instruksi khusus otang..." class="w-full px-3 py-2 bg-flour border border-borderSoft rounded-lg focus:outline-none focus:border-crust font-sans"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-warmGray mb-1">Pemanggangan: Oven Listrik/Gas</label>
+                        <textarea name="ovenElectric" rows="2" placeholder="Opsional: suhu dan durasi..." class="w-full px-3 py-2 bg-flour border border-borderSoft rounded-lg focus:outline-none focus:border-crust font-sans"></textarea>
+                    </div>
+                </div>
+
+                <!-- Footer Modal -->
+                <div class="pt-4 border-t border-borderSoft flex flex-wrap items-center justify-between gap-3">
+                    <button
+                        type="button"
+                        id="btnCopyJson"
+                        class="text-xs font-medium text-warmGray hover:text-espresso border border-borderSoft hover:border-espresso/40 px-3.5 py-2 rounded-lg transition-colors"
+                    >
+                        Salin JSON Resep
+                    </button>
+
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="btnCancelModal" class="px-4 py-2 text-xs font-medium text-warmGray hover:text-espresso transition-colors">
+                            Batal
+                        </button>
+                        <button type="submit" class="px-5 py-2 text-xs font-medium bg-crust text-white rounded-lg hover:bg-crustHover transition-colors">
+                            Simpan Resep
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFIKASI ==================== -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 bg-espresso text-flour text-xs font-medium px-4 py-3 rounded-lg shadow-md opacity-0 pointer-events-none transition-opacity duration-300 no-print">
+        Notifikasi
+    </div>
+
+    <!-- ==================== LOGIKA APLIKASI ==================== -->
+    <script>
+        /**
+         * DATA RESEP UTAMA (DEFAULT_RECIPES)
+         * Berisi 4 resep roti lengkap. Anda dapat menempelkan hasil "Salin JSON Resep"
+         * langsung ke dalam array ini saat memperbarui repositori GitHub Pages.
+         */
+        const DEFAULT_RECIPES = [
+            {
+                id: 'blueberry-danish',
+                title: 'Blueberry Cream Cheese Danish',
+                subtitle: 'Enriched Soft Bread',
+                category: 'Roti Manis',
+                yield: '6 buah',
+                iconType: 'danish',
+                ovenSummary: 'Otang 150°C · Listrik/Gas 175°C',
+                ingredientGroups: [
+                    {
+                        group: 'Adonan Roti (Dough)',
+                        items: [
+                            '350 gr tepung terigu protein tinggi',
+                            '260 gr susu cair (tuang bertahap, sisakan 30–40 gr di awal untuk menyesuaikan daya serap tepung)',
+                            '1 sdt (±3–4 gr) ragi instan',
+                            '25 gr (2 sdm) gula pasir',
+                            '1 sdt garam',
+                            '40 gr (3 sdm) mentega tawar (unsalted butter), suhu ruang (lunak)'
+                        ]
+                    },
+                    {
+                        group: 'Topping Blueberry',
+                        items: [
+                            '150 gr blueberry',
+                            '1 sdm gula pasir',
+                            '1 sdt air perasan lemon',
+                            '1 sdt tepung maizena',
+                            '1 sdm air'
+                        ]
+                    },
+                    {
+                        group: 'Isian Cream Cheese',
+                        items: [
+                            '150 gr cream cheese, suhu ruang',
+                            '40 gr gula halus',
+                            '20 gr (±2 sdm) telur kocok lepas',
+                            '1 sdt ekstrak vanila'
+                        ]
+                    },
+                    {
+                        group: 'Topping Crumble',
+                        items: [
+                            '50 gr tepung terigu',
+                            '30 gr (2 sdm) mentega leleh',
+                            '15 gr (2 sdm) brown sugar',
+                            '¼ sdt kayu manis bubuk'
+                        ]
+                    },
+                    {
+                        group: 'Olesan',
+                        items: [
+                            '1 kuning telur + 1 sdm susu cair (atau susu cair saja sesuai resep awal)'
+                        ]
+                    }
+                ],
+                steps: [
+                    'Campurkan susu cair, ragi instan, dan gula pasir di dalam mangkuk. Masukkan tepung terigu, lalu aduk hingga tercampur rata.',
+                    'Tambahkan garam dan mentega lunak. Uleni atau lakukan teknik stretch and fold / coil fold hingga mentega tercampur sempurna dan adonan kalis elastis.',
+                    'Tutup wadah dan istirahatkan (proofing 1) hingga mengembang 2 kali lipat (sekitar 45–60 menit di suhu ruang hangat, atau hingga 2 jam di ruangan sejuk).',
+                    'Masak seluruh bahan topping blueberry di panci kecil dengan api sedang-kecil sambil diaduk hingga mengental. Angkat dan biarkan dingin sepenuhnya.',
+                    'Di wadah terpisah, aduk cream cheese, gula halus, telur kocok, dan ekstrak vanila hingga lembut dan rata (creamy).',
+                    'Untuk crumble, campurkan tepung terigu, brown sugar, dan kayu manis bubuk, lalu tuang mentega leleh dan aduk dengan garpu hingga berbulir. Simpan di kulkas (chiller) 15–20 menit agar kokoh.',
+                    'Kempiskan adonan, bagi menjadi 6 bagian sama rata, bulatkan mulus, dan istirahatkan selama 10 menit.',
+                    'Pipihkan sedikit setiap bulatan, lalu tekan bagian tengahnya menggunakan dasar gelas yang sudah diolesi sedikit minyak hingga membentuk cekungan dalam.',
+                    'Isi cekungan dengan adonan cream cheese, beri topping blueberry di atasnya, olesi pinggiran roti dengan campuran kuning telur dan susu, lalu taburi crumble dingin.',
+                    'Istirahatkan tanpa ditutup (proofing 2) selama 20 menit.',
+                    {
+                        type: 'baking',
+                        title: 'Pemanggangan',
+                        otang: 'Panaskan oven hingga suhu puncak (lubang hawa atas ditutup). Panggang di Rak Tengah selama 20–25 menit, lalu putar loyang 180° dan pindahkan ke Rak Atas selama 10–15 menit (total 32–40 menit) hingga crumble garing dan pinggiran roti kecokelatan.',
+                        electric: 'Panggang di suhu 175°C selama 25 menit.'
+                    },
+                    'Setelah matang, diamkan 5–7 menit di rak pendingin agar uap panas awal berkurang, lalu tutup longgar dengan serbet bersih selama ±15–20 menit sebelum disajikan.'
+                ]
+            },
+            {
+                id: 'bagel',
+                title: 'Bagel',
+                subtitle: 'Revisi Anti-Bau Ragi',
+                category: 'Artisan',
+                yield: '6–8 buah',
+                iconType: 'bagel',
+                ovenSummary: 'Otang 150°C · Listrik/Gas 230°C',
+                ingredientGroups: [
+                    {
+                        group: 'Adonan Bagel',
+                        items: [
+                            '400 gr tepung terigu protein tinggi',
+                            '220–240 ml air suhu ruang atau air dingin kulkas (revisi dari air hangat agar laju ragi terkontrol)',
+                            '2,5–3 gr (±½–¾ sdt) ragi instan (revisi dari 5 gr untuk mencegah bau ragi menyengat)',
+                            '25 gr gula pasir',
+                            '10 gr garam'
+                        ]
+                    },
+                    {
+                        group: 'Air Rebusan (Poaching)',
+                        items: [
+                            '±1 liter air',
+                            '1 sdm madu',
+                            '1–2 sdt baking soda'
+                        ]
+                    }
+                ],
+                steps: [
+                    'Aduk rata air suhu ruang/dingin, ragi instan, dan gula pasir hingga larut.',
+                    'Masukkan tepung terigu protein tinggi dan garam, lalu uleni hingga kalis dan cukup padat.',
+                    'Tutup wadah dan lakukan proofing pertama selama 30–45 menit di suhu ruang hingga adonan rileks dan naik sekitar 1,5 kali lipat.',
+                    'Bagi adonan menjadi 6–8 bagian sama rata, bulatkan (rounding), istirahatkan 5–10 menit, lalu bentuk menyerupai cincin/bagel.',
+                    'Lakukan proofing kedua selama 20–30 menit hingga adonan tampak puffy (lakukan float test: celupkan satu adonan ke air; jika mengapung dalam 5–10 detik, bagel siap direbus). (Opsi cold retard: simpan bagel yang sudah dibentuk di chiller selama 8–12 jam untuk tekstur lebih chewy dan aroma gandum lebih kuat).',
+                    'Didihkan perlahan (simmering) air bersama madu dan baking soda, lalu rebus bagel masing-masing 30 detik per sisi. Angkat, tiriskan, dan susun di atas loyang berlapiskan baking paper.',
+                    {
+                        type: 'baking',
+                        title: 'Pemanggangan',
+                        otang: 'Panaskan oven maksimal (lubang hawa ditutup) dengan mangkuk tahan panas berisi air panas di Rak Bawah. Panggang bagel di Rak Tengah selama 20–25 menit, lalu keluarkan mangkuk air, putar loyang 180°, dan pindahkan bagel ke Rak Atas selama 15–20 menit (total 35–45 menit) hingga cokelat keemasan mengkilap.',
+                        electric: 'Panggang di suhu 230°C selama 20 menit.'
+                    }
+                ]
+            },
+            {
+                id: 'salt-bread-shio-pan',
+                title: 'Salt Bread / Shio Pan',
+                subtitle: 'Medium Enricher',
+                category: 'Artisan',
+                yield: '±8–9 buah (bobot adonan 60–68 gr/pcs)',
+                iconType: 'shiopan',
+                ovenSummary: 'Otang 150°C · Listrik/Gas 230°C→180°C',
+                ingredientGroups: [
+                    {
+                        group: 'Adonan Utama (Dough)',
+                        items: [
+                            '280 gr tepung terigu protein tinggi (protein 13–14%)',
+                            '20 gr tepung terigu protein rendah (protein ±10%)',
+                            '210 gr air dingin (bagi menjadi 190 gr untuk autolisis dan 20 ml untuk melarutkan ragi)',
+                            '14 gr gula pasir (naikkan ke 20–25 gr khusus untuk otang 150°C agar warna mudah cokelat)',
+                            '6,5 gr susu bubuk',
+                            '3,5 gr ragi instan',
+                            '28 gr mentega tawar (unsalted butter), suhu ruang',
+                            '5,5 gr garam'
+                        ]
+                    },
+                    {
+                        group: 'Isian & Olesan',
+                        items: [
+                            'Unsalted butter beku, potong kubus/balok gemuk ukuran 2,5–3,5 cm dengan berat minimal 15 gr per pcs (bekukan di freezer minimal 1 jam hingga keras)',
+                            'Mentega lunak suhu ruang secukupnya untuk olesan saat menggulung',
+                            'Flaky sea salt untuk taburan atas (opsional)'
+                        ]
+                    }
+                ],
+                steps: [
+                    'Autolisis: Campur kedua jenis tepung dengan 190 gr air dingin, uleni sebentar asal tercampur rata, tutup rapat, dan simpan di kulkas (chiller) selama 1–2 jam.',
+                    'Mengulen: Larutkan ragi instan, gula, dan susu bubuk dalam sisa 20 ml air dingin, lalu tuang ke adonan autolisis. Uleni dengan mixer hingga menyatu dan mangkuk bersih (±10–15 menit). Masukkan 28 gr mentega dan garam, lanjutkan mengulen hingga adonan sangat mulus, tidak lengket, dan mencapai windowpane tipis (jaga suhu adonan di bawah 28°C).',
+                    'Bulk Proofing: Bulatkan adonan, tutup rapat, dan diamkan di suhu ruang selama 30–40 menit hingga mengembang 1,5–2 kali lipat.',
+                    'Portioning & Pre-shaping: Bagi adonan seberat 60–68 gr per buah, bulatkan hingga permukaannya tegang mulus, lalu langsung gilas salah satu sisinya hingga meruncing menyerupai kecebong. Simpan di kulkas (chiller) selama 15–20 menit.',
+                    'Shaping & Rolling: Gilas dan panjangkan adonan dingin hingga 30–40 cm dengan bagian "kepala" sedikit lebih lebar dari potongan butter dan bagian ekor setipis mungkin. Letakkan butter block beku di bagian kepala, gulung 2–3 kali sambil mengunci rapat sisi kanan-kirinya, olesi tipis sisa permukaan adonan yang pipih dengan mentega lunak, lalu gulung tanpa ditarik hingga habis. Letakkan ujung lipatan di bagian bawah di atas loyang datar berlapiskan baking paper.',
+                    'Final Proofing: Tutup loyang dan istirahatkan di suhu ruang selama 35–50 menit hingga mengembang ±1,5 kali lipat.',
+                    {
+                        type: 'baking',
+                        title: 'Pemanggangan',
+                        otang: 'Panaskan oven maksimal beserta pan stainless/loyang logam tebal kosong di Rak Bawah. Semprot permukaan salt bread dengan air hingga cukup basah, masukkan loyang ke Rak Tengah, tuang air mendidih ke pan panas di Rak Bawah, dan tutup pintu segera. Panggang 12–15 menit, lalu keluarkan pan air, putar loyang 180°, dan pindah ke Rak Atas selama 18–25 menit (total 30–40 menit) hingga kulit garing kecokelatan.',
+                        electric: 'Panaskan oven 230°C beserta pan uap. Semprot adonan dengan air, tuang air ke pan uap, panggang 230°C selama 5 menit, turunkan ke 200°C selama 7 menit, lalu keluarkan pan air dan lanjut panggang 180°C selama 18–20 menit.'
+                    },
+                    'Segera setelah keluar oven, oles tipis permukaan roti menggunakan rembesan mentega yang ada di loyang, lalu diamkan 10–20 menit di rak pendingin sebelum disajikan.'
+                ]
+            },
+            {
+                id: 'cheesy-garlic-roll',
+                title: 'Cheesy Garlic Roll',
+                subtitle: 'Savory Soft Roll',
+                category: 'Roti Gurih',
+                yield: '6–9 potong (loyang kotak 20×20 cm atau bulat 20–22 cm)',
+                iconType: 'garlicroll',
+                ovenSummary: 'Otang 150°C · Listrik/Gas 175°C–180°C',
+                ingredientGroups: [
+                    {
+                        group: 'Adonan Roti (Dough)',
+                        items: [
+                            '300 gr tepung terigu protein tinggi',
+                            '30 gr gula pasir',
+                            '3 gr ragi instan',
+                            '¼ sdt bawang putih bubuk (garlic powder)',
+                            '125 ml susu cair',
+                            '1 butir telur ukuran besar',
+                            '45 gr margarin',
+                            '¼ sdt garam'
+                        ]
+                    },
+                    {
+                        group: 'Isian & Topping (Filling)',
+                        items: [
+                            '80 gr margarin lunak suhu ruang (bisa dikurangi ke 55–65 gr jika ingin mengurangi rembesan minyak)',
+                            '6 siung bawang putih, cincang halus (disarankan ditumis 1–2 menit dengan sedikit margarin agar tidak getir)',
+                            '1 sdm gula pasir',
+                            '½ sdt peterseli kering (parsley)',
+                            'Sedikit garam',
+                            '50 gr keju mozzarella parut (bagi menjadi 30 gr untuk isian dalam & 20 gr untuk taburan akhir)'
+                        ]
+                    },
+                    {
+                        group: 'Olesan (Opsional)',
+                        items: [
+                            '1 kuning telur + sedikit susu cair'
+                        ]
+                    }
+                ],
+                steps: [
+                    'Campurkan tepung terigu, gula pasir, ragi instan, dan bawang putih bubuk hingga rata. Tuang susu cair dan telur, lalu uleni hingga setengah kalis.',
+                    'Masukkan 45 gr margarin dan ¼ sdt garam, kemudian lanjutkan mengulen hingga adonan kalis elastis.',
+                    'Tutup wadah dan lakukan proofing pertama selama 45–60 menit di suhu ruang hingga adonan mengembang 2 kali lipat.',
+                    'Aduk rata seluruh bahan isian (margarin lunak, bawang putih cincang, gula pasir, parsley, dan sedikit garam) hingga menjadi pasta oles.',
+                    'Kempiskan adonan, istirahatkan 5–10 menit jika masih memantul, lalu gilas membentuk persegi panjang (±25 × 35 cm). Oleskan pasta margarin bawang secara merata dan taburi dengan 30 gr keju mozzarella.',
+                    'Gulung adonan secara padat dari sisi memanjang, rapatkan ujungnya, lalu potong menjadi 6–9 bagian menggunakan benang jahit agar bentuknya tetap bulat rapi. Susun di dalam loyang utuh (bukan bongkar pasang) yang dialasi baking paper hingga sisi dindingnya.',
+                    'Tutupi loyang dan lakukan proofing kedua selama 30–45 menit hingga adonan mengembang montok dan saling menempel rapat. Olesi permukaan roti dengan campuran kuning telur dan susu.',
+                    {
+                        type: 'baking',
+                        title: 'Pemanggangan',
+                        otang: 'Panaskan oven hingga suhu puncak (lubang hawa ditutup). Panggang di Rak Tengah selama 25–30 menit. Keluarkan sebentar untuk menaburkan sisa 20 gr keju mozzarella di atas permukaan roti, putar loyang 180°, lalu lanjut panggang di Rak Atas selama 10–15 menit (total 35–45 menit) hingga permukaan cokelat keemasan dan keju meleleh.',
+                        electric: 'Panggang di suhu 175°C–180°C selama 20–25 menit (taburkan sisa 20 gr mozzarella di 5–7 menit terakhir).'
+                    }
+                ]
+            }
+        ];
+
+        // ==================== STATE APLIKASI ====================
+        const STORAGE_KEY = 'catatan_roti_v2_recipes';
+        const CATEGORIES = ['Semua', 'Roti Manis', 'Roti Gurih', 'Artisan'];
+
+        let recipes = [];
+        let activeCategory = 'Semua';
+        let searchQuery = '';
+        let currentRecipeId = null;
+        let currentScale = 1;
+        let activeOvenFilter = 'all'; // 'all' | 'otang' | 'electric'
+
+        // ==================== INISIALISASI ====================
+        function init() {
+            loadRecipes();
+            document.getElementById('currentYear').textContent = new Date().getFullYear();
+            renderCategories();
+            renderRecipeGrid();
+            bindEvents();
+            handleHashRoute();
+        }
+
+        function loadRecipes() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        recipes = parsed;
+                        return;
+                    }
+                }
+            } catch (err) {
+                console.error('Gagal memuat localStorage:', err);
+            }
+            recipes = JSON.parse(JSON.stringify(DEFAULT_RECIPES));
+        }
+
+        function saveRecipes() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(recipes));
+            } catch (err) {
+                console.error('Gagal menyimpan ke localStorage:', err);
+                showToast('Gagal menyimpan ke penyimpanan lokal browser.');
+            }
+        }
+
+        // ==================== ROUTING BERBASIS URL HASH ====================
+        function handleHashRoute() {
+            const hash = window.location.hash.replace('#', '').trim();
+            if (hash) {
+                const found = recipes.find(r => r.id === hash);
+                if (found) {
+                    openRecipeDetail(found.id, false);
+                    return;
+                }
+            }
+            showRecipeListView();
+        }
+
+        function navigateToRecipe(id) {
+            window.location.hash = id;
+        }
+
+        function navigateToList() {
+            if (window.location.hash) {
+                history.pushState('', document.title, window.location.pathname + window.location.search);
+            }
+            showRecipeListView();
+        }
+
+        // ==================== ILUSTRASI LINE-ART SVG ARTISAN ====================
+        function getBreadSvg(type) {
+            const stroke = '#A45C36';
+            switch (type) {
+                case 'danish':
+                    // Ilustrasi Danish dengan cekungan isian & buah blueberry
+                    return `<svg class="w-11 h-11 opacity-80" viewBox="0 0 48 48" fill="none" stroke="${stroke}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="8" y="10" width="32" height="28" rx="9"/>
+                        <rect x="14" y="16" width="20" height="16" rx="5" stroke-dasharray="2 2"/>
+                        <circle cx="21" cy="24" r="2.2"/>
+                        <circle cx="27" cy="22.5" r="2"/>
+                        <circle cx="25.5" cy="27" r="1.8"/>
+                    </svg>`;
+                case 'bagel':
+                    // Ilustrasi Bagel bundar dengan lubang tengah & taburan wijen
+                    return `<svg class="w-11 h-11 opacity-80" viewBox="0 0 48 48" fill="none" stroke="${stroke}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="24" cy="24" r="15"/>
+                        <circle cx="24" cy="24" r="5.5"/>
+                        <path d="M16 14.5l1 1M31 15l-1 1M34 25l-1 0.5M18 33l1-1" stroke-width="1.5"/>
+                    </svg>`;
+                case 'shiopan':
+                    // Ilustrasi Shio Pan / Croissant Roll berlapis
+                    return `<svg class="w-11 h-11 opacity-80" viewBox="0 0 48 48" fill="none" stroke="${stroke}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 28C9 21 15.5 16 24 16C32.5 16 39 21 39 28C39 31.5 36 33 33 33H15C12 33 9 31.5 9 28Z"/>
+                        <path d="M18 17C16.5 22 16.5 28 18 33"/>
+                        <path d="M30 17C31.5 22 31.5 28 30 33"/>
+                        <circle cx="23" cy="22" r="0.8" fill="${stroke}"/>
+                        <circle cx="26" cy="24" r="0.8" fill="${stroke}"/>
+                    </svg>`;
+                case 'garlicroll':
+                default:
+                    // Ilustrasi Garlic Roll / Cinnamon Roll spiral
+                    return `<svg class="w-11 h-11 opacity-80" viewBox="0 0 48 48" fill="none" stroke="${stroke}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="24" cy="24" r="15"/>
+                        <path d="M24 24c0-2.5 2-4.5 4.5-4.5s4.5 2 4.5 4.5c0 4.5-3.8 8-8.5 8-5.5 0-9.5-4.2-9.5-9.5 0-5.8 4.8-10.5 10.5-10.5"/>
+                    </svg>`;
+            }
+        }
+
+        // ==================== FUNGSI SKALA TAKARAN CERDAS ====================
+        const FRACTION_TO_NUM = { '¼': 0.25, '½': 0.5, '¾': 0.75, '⅓': 1/3, '⅔': 2/3, '⅛': 0.125 };
+
+        function parseTokenToNumber(token) {
+            const clean = token.trim();
+            if (FRACTION_TO_NUM[clean] !== undefined) return FRACTION_TO_NUM[clean];
+            return parseFloat(clean.replace(',', '.'));
+        }
+
+        function formatScaledNumber(num) {
+            // Kembalikan pecahan umum agar tetap natural dibaca di dapur
+            const tol = 0.015;
+            if (Math.abs(num - 0.125) < tol) return '⅛';
+            if (Math.abs(num - 0.25) < tol) return '¼';
+            if (Math.abs(num - 0.5) < tol) return '½';
+            if (Math.abs(num - 0.75) < tol) return '¾';
+            if (Math.abs(num - 1.5) < tol) return '1½';
+
+            if (Number.isInteger(num)) return String(num);
+            // Gunakan koma Indonesia, maksimal 2 desimal tanpa nol berlebih
+            return parseFloat(num.toFixed(2)).toString().replace('.', ',');
+        }
+
+        /**
+         * Menskalakan HANYA takaran utama di awal baris bahan.
+         * Catatan dalam tanda kurung atau angka di tengah kalimat tetap utuh.
+         */
+        function scaleIngredientText(text, scale) {
+            // Regex menangkap: [awalan ± opsional] [angka/pecahan awal atau rentang] [sisa teks]
+            const regex = /^([±~]?\s*)((?:\d+(?:[.,]\d+)?|[¼½¾⅓⅔⅛])(?:\s*[–-]\s*(?:\d+(?:[.,]\d+)?|[¼½¾⅓⅔⅛]))?)(.*)$/;
+            const match = text.match(regex);
+
+            if (!match) {
+                return escapeHtml(text);
+            }
+
+            const prefix = match[1];
+            const measurePart = match[2];
+            const restOfLine = match[3];
+
+            if (scale === 1) {
+                return `<strong class="font-semibold text-espresso">${escapeHtml(prefix + measurePart)}</strong>${escapeHtml(restOfLine)}`;
+            }
+
+            // Cek apakah rentang (misal "220–240" atau "2,5–3")
+            const rangeMatch = measurePart.match(/^(\d+(?:[.,]\d+)?|[¼½¾⅓⅔⅛])\s*([–-])\s*(\d+(?:[.,]\d+)?|[¼½¾⅓⅔⅛])$/);
+            let scaledMeasure = '';
+
+            if (rangeMatch) {
+                const startVal = parseTokenToNumber(rangeMatch[1]) * scale;
+                const sep = rangeMatch[2];
+                const endVal = parseTokenToNumber(rangeMatch[3]) * scale;
+                scaledMeasure = `${formatScaledNumber(startVal)}${sep}${formatScaledNumber(endVal)}`;
+            } else {
+                const val = parseTokenToNumber(measurePart) * scale;
+                scaledMeasure = formatScaledNumber(val);
+            }
+
+            return `<strong class="font-semibold text-crust">${escapeHtml(prefix + scaledMeasure)}</strong>${escapeHtml(restOfLine)}`;
+        }
+
+        // ==================== RENDER KATEGORI & GRID RESEP ====================
+        function renderCategories() {
+            const nav = document.getElementById('categoryNav');
+            nav.innerHTML = CATEGORIES.map(cat => {
+                const isActive = cat === activeCategory;
+                return `
+                    <button
+                        type="button"
+                        onclick="setCategory('${cat}')"
+                        class="whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs sm:text-sm transition-colors ${
+                            isActive
+                                ? 'bg-oat text-espresso font-medium'
+                                : 'text-warmGray hover:text-espresso hover:bg-oat/50'
+                        }"
+                    >
+                        ${cat}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function setCategory(cat) {
+            activeCategory = cat;
+            renderCategories();
+            renderRecipeGrid();
+        }
+
+        function resetFilters() {
+            activeCategory = 'Semua';
+            searchQuery = '';
+            document.getElementById('searchInput').value = '';
+            renderCategories();
+            renderRecipeGrid();
+        }
+
+        function renderRecipeGrid() {
+            const grid = document.getElementById('recipeGrid');
+            const emptyState = document.getElementById('emptyState');
+
+            const q = searchQuery.toLowerCase().trim();
+            const filtered = recipes.filter(r => {
+                const matchesCat = activeCategory === 'Semua' || r.category === activeCategory;
+                if (!matchesCat) return false;
+                if (!q) return true;
+
+                const inTitle = r.title.toLowerCase().includes(q) || r.subtitle.toLowerCase().includes(q);
+                const inCategory = r.category.toLowerCase().includes(q);
+                const inIngredients = r.ingredientGroups.some(g =>
+                    g.items.some(item => item.toLowerCase().includes(q))
+                );
+                return inTitle || inCategory || inIngredients;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.innerHTML = filtered.map(recipe => `
+                <article
+                    onclick="navigateToRecipe('${recipe.id}')"
+                    class="group bg-crumb border border-borderSoft rounded-xl p-6 sm:p-7 flex flex-col justify-between cursor-pointer transition-all duration-200 hover:border-crust/60 hover:-translate-y-0.5"
+                >
+                    <div>
+                        <!-- Baris Atas: Kategori & Ilustrasi SVG -->
+                        <div class="flex items-start justify-between gap-4 mb-5">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-[11px] uppercase tracking-wider font-medium text-crust">
+                                    ${escapeHtml(recipe.category)}
+                                </span>
+                                <span class="text-borderSoft">&bull;</span>
+                                <span class="text-xs text-warmGray">
+                                    ${escapeHtml(recipe.subtitle)}
+                                </span>
+                            </div>
+                            <div class="shrink-0 transition-transform duration-300 group-hover:scale-105">
+                                ${getBreadSvg(recipe.iconType)}
+                            </div>
+                        </div>
+
+                        <!-- Judul Resep -->
+                        <h2 class="font-serif text-xl sm:text-2xl font-medium text-espresso leading-snug group-hover:text-crust transition-colors">
+                            ${escapeHtml(recipe.title)}
+                        </h2>
+                    </div>
+
+                    <!-- Info Ringkas Bawah: Hasil Jadi & Info Oven -->
+                    <div class="mt-7 pt-4 border-t border-borderSoft/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-warmGray">
+                        <span>Hasil: <strong class="font-medium text-espresso">${escapeHtml(recipe.yield)}</strong></span>
+                        <span class="text-[11px] bg-oat/70 text-warmGray px-2.5 py-1 rounded-md w-fit">
+                            ${escapeHtml(recipe.ovenSummary || 'Otang & Listrik/Gas')}
+                        </span>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        // ==================== RENDER DETAIL RESEP ====================
+        function showRecipeListView() {
+            currentRecipeId = null;
+            document.getElementById('recipeDetailView').classList.add('hidden');
+            document.getElementById('recipeListView').classList.remove('hidden');
+            document.getElementById('filterBar').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openRecipeDetail(id, scroll = true) {
+            const recipe = recipes.find(r => r.id === id);
+            if (!recipe) {
+                showRecipeListView();
+                return;
+            }
+
+            currentRecipeId = id;
+            currentScale = 1;
+            activeOvenFilter = 'all';
+
+            document.getElementById('recipeListView').classList.add('hidden');
+            document.getElementById('filterBar').classList.add('hidden');
+            document.getElementById('recipeDetailView').classList.remove('hidden');
+
+            renderRecipeDetail(recipe);
+            if (scroll) window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function setScale(scale) {
+            currentScale = scale;
+            const recipe = recipes.find(r => r.id === currentRecipeId);
+            if (recipe) renderRecipeDetail(recipe);
+        }
+
+        function setOvenFilter(filter) {
+            activeOvenFilter = filter;
+            const recipe = recipes.find(r => r.id === currentRecipeId);
+            if (recipe) renderRecipeDetail(recipe);
+        }
+
+        function renderRecipeDetail(recipe) {
+            const container = document.getElementById('recipeDetailContent');
+
+            // Tombol skala 0.5x, 1x, 2x
+            const scales = [0.5, 1, 2];
+            const scaleButtonsHtml = scales.map(s => `
+                <button
+                    type="button"
+                    onclick="setScale(${s})"
+                    class="px-3 py-1 text-xs rounded-md transition-colors ${
+                        currentScale === s
+                            ? 'bg-espresso text-flour font-medium'
+                            : 'bg-oat text-warmGray hover:text-espresso'
+                    }"
+                >
+                    ${s}x
+                </button>
+            `).join('');
+
+            // Render Sub-kelompok Bahan
+            const ingredientGroupsHtml = recipe.ingredientGroups.map(grp => `
+                <div class="print-break-avoid">
+                    <h3 class="text-xs uppercase tracking-wider font-semibold text-crust mb-3">
+                        ${escapeHtml(grp.group)}
+                    </h3>
+                    <div class="bg-crumb border border-borderSoft rounded-xl px-5 py-1.5">
+                        <ul>
+                            ${grp.items.map(item => `
+                                <li class="py-2.5 border-b border-borderSoft/60 last:border-b-0">
+                                    <label class="flex items-start gap-3 cursor-pointer select-none">
+                                        <input
+                                            type="checkbox"
+                                            class="ingredient-checkbox mt-1 w-4 h-4 rounded border-borderSoft accent-crust cursor-pointer shrink-0 no-print"
+                                        >
+                                        <span class="text-sm sm:text-[15px] text-espresso/90 leading-relaxed transition-colors">
+                                            ${scaleIngredientText(item, currentScale)}
+                                        </span>
+                                    </label>
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </div>
+                </div>
+            `).join('');
+
+            // Render Langkah Pembuatan (dengan sorotan khusus langkah Pemanggangan)
+            const stepsHtml = recipe.steps.map((step, idx) => {
+                if (typeof step === 'object' && step.type === 'baking') {
+                    const showOtang = activeOvenFilter === 'all' || activeOvenFilter === 'otang';
+                    const showElectric = activeOvenFilter === 'all' || activeOvenFilter === 'electric';
+
+                    return `
+                        <li class="flex gap-4 sm:gap-5 print-break-avoid">
+                            <span class="font-serif text-lg text-crust font-medium leading-snug select-none min-w-[1.5rem]">
+                                ${idx + 1}.
+                            </span>
+                            <div class="flex-1 bg-oat/55 border border-borderSoft rounded-xl p-5 sm:p-6">
+                                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                                    <h3 class="font-serif text-lg font-medium text-espresso">
+                                        ${escapeHtml(step.title || 'Pemanggangan')}
+                                    </h3>
+                                    <!-- Filter Cepat Oven -->
+                                    <div class="flex items-center gap-1 bg-crumb border border-borderSoft rounded-lg p-0.5 no-print">
+                                        <button type="button" onclick="setOvenFilter('all')" class="px-2.5 py-1 text-[11px] rounded-md transition-colors ${activeOvenFilter === 'all' ? 'bg-espresso text-flour font-medium' : 'text-warmGray hover:text-espresso'}">
+                                            Semua Oven
+                                        </button>
+                                        <button type="button" onclick="setOvenFilter('otang')" class="px-2.5 py-1 text-[11px] rounded-md transition-colors ${activeOvenFilter === 'otang' ? 'bg-espresso text-flour font-medium' : 'text-warmGray hover:text-espresso'}">
+                                            Oven Tangkring
+                                        </button>
+                                        <button type="button" onclick="setOvenFilter('electric')" class="px-2.5 py-1 text-[11px] rounded-md transition-colors ${activeOvenFilter === 'electric' ? 'bg-espresso text-flour font-medium' : 'text-warmGray hover:text-espresso'}">
+                                            Oven Listrik/Gas
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 ${activeOvenFilter === 'all' ? 'md:grid-cols-2' : ''} gap-4">
+                                    ${showOtang ? `
+                                        <div class="bg-crumb border border-borderSoft rounded-lg p-4">
+                                            <span class="inline-block text-[11px] uppercase tracking-wider font-semibold text-crust mb-2">
+                                                Oven Tangkring (150°C)
+                                            </span>
+                                            <p class="text-sm text-espresso/90 leading-relaxed">
+                                                ${escapeHtml(step.otang)}
+                                            </p>
+                                        </div>
+                                    ` : ''}
+
+                                    ${showElectric ? `
+                                        <div class="bg-crumb border border-borderSoft rounded-lg p-4">
+                                            <span class="inline-block text-[11px] uppercase tracking-wider font-semibold text-crust mb-2">
+                                                Oven Listrik / Gas
+                                            </span>
+                                            <p class="text-sm text-espresso/90 leading-relaxed">
+                                                ${escapeHtml(step.electric)}
+                                            </p>
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        </li>
+                    `;
+                }
+
+                return `
+                    <li class="flex gap-4 sm:gap-5">
+                        <span class="font-serif text-lg text-crust/85 font-medium leading-snug select-none min-w-[1.5rem]">
+                            ${idx + 1}.
+                        </span>
+                        <p class="text-sm sm:text-[15px] text-espresso/90 leading-relaxed">
+                            ${escapeHtml(step)}
+                        </p>
+                    </li>
+                `;
+            }).join('');
+
+            container.innerHTML = `
+                <!-- Header Artikel Resep -->
+                <header class="mb-10 pb-6 border-b border-borderSoft">
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2 text-xs">
+                                <span class="uppercase tracking-wider font-medium text-crust">${escapeHtml(recipe.category)}</span>
+                                <span class="text-borderSoft">&bull;</span>
+                                <span class="text-warmGray">${escapeHtml(recipe.subtitle)}</span>
+                            </div>
+                            <h1 class="font-serif text-3xl sm:text-4xl font-medium text-espresso mt-2 leading-tight">
+                                ${escapeHtml(recipe.title)}
+                            </h1>
+                        </div>
+                        <div class="hidden sm:block shrink-0">
+                            ${getBreadSvg(recipe.iconType)}
+                        </div>
+                    </div>
+
+                    <div class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-warmGray">
+                        <span>Hasil jadi: <strong class="font-medium text-espresso">${escapeHtml(recipe.yield)}</strong></span>
+                        ${currentScale !== 1 ? `<span class="text-xs bg-crust/10 text-crust font-medium px-2.5 py-0.5 rounded-md">Skala aktif: ${currentScale}x</span>` : ''}
+                    </div>
+                </header>
+
+                <!-- Bagian Bahan-bahan -->
+                <section class="mb-12">
+                    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+                        <h2 class="font-serif text-2xl font-medium text-espresso">Bahan-bahan</h2>
+                        <div class="flex items-center gap-1.5 no-print">
+                            <span class="text-xs text-warmGray mr-1">Skala takaran:</span>
+                            ${scaleButtonsHtml}
+                        </div>
+                    </div>
+
+                    <div class="space-y-6">
+                        ${ingredientGroupsHtml}
+                    </div>
+                </section>
+
+                <!-- Bagian Cara Pembuatan -->
+                <section class="mb-8">
+                    <h2 class="font-serif text-2xl font-medium text-espresso mb-6">Cara Pembuatan</h2>
+                    <ol class="space-y-6">
+                        ${stepsHtml}
+                    </ol>
+                </section>
+            `;
+        }
+
+        // ==================== MODAL TAMBAH RESEP & SALIN JSON ====================
+        function openModal() {
+            document.getElementById('recipeModal').classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('recipeModal').classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+        }
+
+        function handleAddRecipe(e) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+
+            const title = fd.get('title').trim();
+            const subtitle = fd.get('subtitle').trim();
+            const category = fd.get('category');
+            const yieldText = fd.get('yield').trim();
+            const rawIngredients = fd.get('ingredients').split('\n').map(l => l.trim()).filter(Boolean);
+            const rawSteps = fd.get('steps').split('\n').map(l => l.trim()).filter(Boolean);
+            const ovenOtang = fd.get('ovenOtang').trim();
+            const ovenElectric = fd.get('ovenElectric').trim();
+
+            // Parsing grup bahan berdasarkan awalan "#"
+            const ingredientGroups = [];
+            let currentGroup = { group: 'Bahan Utama', items: [] };
+
+            rawIngredients.forEach(line => {
+                if (line.startsWith('#')) {
+                    if (currentGroup.items.length > 0) {
+                        ingredientGroups.push(currentGroup);
+                    }
+                    currentGroup = { group: line.replace(/^#+\s*/, '').trim() || 'Bahan', items: [] };
+                } else {
+                    currentGroup.items.push(line);
+                }
+            });
+            if (currentGroup.items.length > 0) {
+                ingredientGroups.push(currentGroup);
+            }
+
+            const steps = [...rawSteps];
+            if (ovenOtang || ovenElectric) {
+                steps.push({
+                    type: 'baking',
+                    title: 'Pemanggangan',
+                    otang: ovenOtang || 'Sesuaikan suhu puncak oven tangkring Anda.',
+                    electric: ovenElectric || 'Sesuaikan suhu oven listrik/gas Anda.'
+                });
+            }
+
+            const iconMap = {
+                'Roti Manis': 'danish',
+                'Artisan': 'bagel',
+                'Roti Gurih': 'garlicroll'
+            };
+
+            const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') + '-' + Date.now().toString().slice(-4);
+
+            const newRecipe = {
+                id: slug,
+                title,
+                subtitle,
+                category,
+                yield: yieldText,
+                iconType: iconMap[category] || 'shiopan',
+                ovenSummary: (ovenOtang || ovenElectric) ? 'Otang & Listrik/Gas' : 'Panggang Standar',
+                ingredientGroups,
+                steps
+            };
+
+            recipes.unshift(newRecipe);
+            saveRecipes();
+            e.target.reset();
+            closeModal();
+
+            activeCategory = 'Semua';
+            renderCategories();
+            renderRecipeGrid();
+            navigateToList();
+            showToast('Resep baru berhasil ditambahkan!');
+        }
+
+        function copyRecipesJson() {
+            const jsonString = JSON.stringify(recipes, null, 4);
+            const textarea = document.createElement('textarea');
+            textarea.value = jsonString;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+
+            try {
+                document.execCommand('copy');
+                showToast('JSON seluruh resep berhasil disalin!');
+            } catch (err) {
+                console.error('Gagal menyalin JSON:', err);
+                showToast('Gagal menyalin JSON.');
+            }
+
+            document.body.removeChild(textarea);
+        }
+
+        // ==================== UTILITAS ====================
+        let toastTimeout;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 3000);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function bindEvents() {
+            document.getElementById('searchInput').addEventListener('input', (e) => {
+                searchQuery = e.target.value;
+                renderRecipeGrid();
+            });
+
+            document.getElementById('btnOpenModal').addEventListener('click', openModal);
+            document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+            document.getElementById('btnCancelModal').addEventListener('click', closeModal);
+            document.getElementById('btnCopyJson').addEventListener('click', copyRecipesJson);
+            document.getElementById('addRecipeForm').addEventListener('submit', handleAddRecipe);
+
+            document.getElementById('recipeModal').addEventListener('click', (e) => {
+                if (e.target.id === 'recipeModal') closeModal();
+            });
+
+            window.addEventListener('hashchange', handleHashRoute);
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
